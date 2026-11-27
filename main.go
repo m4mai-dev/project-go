@@ -13,22 +13,40 @@ func main() {
 
 	router := routes.SetupRoutes()
 
-routerWithCORS := enableCORS(router)
+	mux := http.NewServeMux()
 
-fmt.Println("Server berjalan di http://localhost:8080")
+	mux.Handle(
+		"/uploads/",
+		http.StripPrefix(
+			"/uploads/",
+			http.FileServer(http.Dir("./uploads")),
+		),
+	)
 
-err := http.ListenAndServe(":8080", routerWithCORS)
+	mux.Handle("/", router)
+	routerWithCORS := enableCORS(mux)
 
-if err != nil {
-    panic(err)
-}
+	fmt.Println("Server berjalan di http://localhost:8080")
+	fmt.Println("Folder gambar tersedia di http://localhost:8080/uploads/")
+
+	err := http.ListenAndServe(":8080", routerWithCORS)
+
+	if err != nil {
+		panic(err)
+	}
 }
 
 func enableCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set(
+			"Access-Control-Allow-Methods",
+			"GET, POST, PUT, DELETE, OPTIONS",
+		)
+		w.Header().Set(
+			"Access-Control-Allow-Headers",
+			"Content-Type, Authorization",
+		)
 
 		if r.Method == "OPTIONS" {
 			w.WriteHeader(http.StatusOK)

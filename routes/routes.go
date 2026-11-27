@@ -9,7 +9,6 @@ import (
 func SetupRoutes() http.Handler {
 	mux := http.NewServeMux()
 
-	// Serve folder uploads beserta seluruh sub-foldernya (termasuk products)
 	fs := http.FileServer(http.Dir("./uploads"))
 	mux.Handle("/uploads/", http.StripPrefix("/uploads/", fs))
 
@@ -49,7 +48,6 @@ func SetupRoutes() http.Handler {
 	mux.HandleFunc("/api/item-instances", middlewares.AuthMiddleware(controllers.ItemInstanceHandler))
 	mux.HandleFunc("/api/item-instances/", middlewares.AuthMiddleware(controllers.ItemInstanceHandler))
 
-	// Endpoint Rekapitulasi & Laporan Penjualan (Admin)
 	mux.HandleFunc("/reports/sales", middlewares.AuthMiddleware(controllers.SalesReportHandler))
 	mux.HandleFunc("/reports/sales/", middlewares.AuthMiddleware(controllers.SalesReportHandler))
 	mux.HandleFunc("/reports", middlewares.AuthMiddleware(controllers.SalesReportHandler))

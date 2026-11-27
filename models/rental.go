@@ -4,20 +4,20 @@ type CreateRentalInput struct {
 	IDUser          uint    `json:"id_user"`
 	IDUnit          uint    `json:"id_unit"`
 	DeliveryAddress string  `json:"delivery_address"`
-	StartDate       string  `json:"start_date"` // Format: YYYY-MM-DD
-	ReturnDate      string  `json:"return_date"` // Format: YYYY-MM-DD
-	RentalFee       float64 `json:"rental_fee"`  // Opsional: jika 0, dihitung otomatis
+	StartDate       string  `json:"start_date"`
+	ReturnDate      string  `json:"return_date"` 
+	RentalFee       float64 `json:"rental_fee"` 
 }
 
 type UpdateRentalInput struct {
-	ActualReturnDate string  `json:"actual_return_date"` // Format: YYYY-MM-DD
-	RentalStatus     string  `json:"rental_status"`      // pending, confirmed, active, completed, cancelled
-	LateFee          float64 `json:"late_fee"`           // Opsional: jika 0, dihitung otomatis jika terlambat
+	ActualReturnDate string  `json:"actual_return_date"` 
+	RentalStatus     string  `json:"rental_status"`     
+	LateFee          float64 `json:"late_fee"`         
 }
 
 type Rental struct {
 	ID               uint    `json:"id"`
-	IDRentals        uint    `json:"id_rentals,omitempty"` // Kompatibilitas ERD
+	IDRentals        uint    `json:"id_rentals,omitempty"` 
 	IDUser           uint    `json:"id_user"`
 	Username         string  `json:"username,omitempty"`
 	CustomerEmail    string  `json:"customer_email,omitempty"`

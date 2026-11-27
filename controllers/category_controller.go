@@ -10,7 +10,6 @@ import (
 	"belajar_go/models"
 )
 
-// Helper untuk mengekstrak ID dari URL path (mendukung /category/{id} dan /api/category/{id})
 func extractCategoryID(path string) string {
 	trimmed := strings.Trim(path, "/")
 	parts := strings.Split(trimmed, "/")
@@ -18,14 +17,12 @@ func extractCategoryID(path string) string {
 		return ""
 	}
 	last := parts[len(parts)-1]
-	// Jika bagian terakhir adalah nama endpoint ('category'), berarti tidak ada ID
 	if last == "category" {
 		return ""
 	}
 	return last
 }
 
-// CategoryHandler menangani seluruh metode HTTP untuk /category dan /api/category/
 func CategoryHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id := extractCategoryID(r.URL.Path)
@@ -59,7 +56,6 @@ func CategoryHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// GetAllCategories mengambil semua data kategori dari tabel `category`
 func GetAllCategories(w http.ResponseWriter, r *http.Request) {
 	query := "SELECT id_category, category_name FROM category ORDER BY id_category ASC"
 	rows, err := config.DB.Query(query)
@@ -88,7 +84,6 @@ func GetAllCategories(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GetCategoryByID mengambil 1 kategori berdasarkan id_category
 func GetCategoryByID(w http.ResponseWriter, r *http.Request, id string) {
 	var category models.Category
 	query := "SELECT id_category, category_name FROM category WHERE id_category = ?"
@@ -112,7 +107,6 @@ func GetCategoryByID(w http.ResponseWriter, r *http.Request, id string) {
 	})
 }
 
-// CreateCategory menambahkan kategori baru ke tabel `category`
 func CreateCategory(w http.ResponseWriter, r *http.Request) {
 	var input models.CategoryInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -148,8 +142,6 @@ func CreateCategory(w http.ResponseWriter, r *http.Request) {
 		"data":    category,
 	})
 }
-
-// UpdateCategory memperbarui nama kategori berdasarkan id_category
 func UpdateCategory(w http.ResponseWriter, r *http.Request, id string) {
 	var input models.CategoryInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -190,12 +182,10 @@ func UpdateCategory(w http.ResponseWriter, r *http.Request, id string) {
 	})
 }
 
-// DeleteCategory menghapus kategori berdasarkan id_category
 func DeleteCategory(w http.ResponseWriter, r *http.Request, id string) {
 	query := "DELETE FROM category WHERE id_category = ?"
 	result, err := config.DB.Exec(query, id)
 	if err != nil {
-		// Menangani Foreign Key Constraint jika ada produk yang masih terkait
 		if strings.Contains(strings.ToLower(err.Error()), "foreign key") || strings.Contains(strings.ToLower(err.Error()), "constraint") {
 			w.WriteHeader(http.StatusConflict)
 			json.NewEncoder(w).Encode(map[string]string{

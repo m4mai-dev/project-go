@@ -10,7 +10,6 @@ import (
 	"belajar_go/models"
 )
 
-// CreateRental memproses pesanan sewa baru dengan validasi anti-double booking, durasi sewa, dan transaksi ACID
 func CreateRental(input models.CreateRentalInput) (models.Rental, error) {
 	if input.IDUser == 0 {
 		return models.Rental{}, errors.New("id_user wajib diisi")
@@ -25,7 +24,6 @@ func CreateRental(input models.CreateRentalInput) (models.Rental, error) {
 		return models.Rental{}, errors.New("start_date dan return_date wajib diisi (format: YYYY-MM-DD)")
 	}
 
-	// 1. Validasi parsing tanggal
 	startTime, errStart := time.Parse("2006-01-02", input.StartDate)
 	retTime, errRet := time.Parse("2006-01-02", input.ReturnDate)
 	if errStart != nil || errRet != nil {
@@ -36,26 +34,22 @@ func CreateRental(input models.CreateRentalInput) (models.Rental, error) {
 		return models.Rental{}, errors.New("tanggal pengembalian (return_date) tidak boleh lebih awal dari tanggal mulai (start_date)")
 	}
 
-	// Hitung durasi hari sewa (minimal 1 hari)
 	days := int(retTime.Sub(startTime).Hours()/24) + 1
 	if days <= 0 {
 		days = 1
 	}
-
-	// 2. Cek apakah user terdaftar di database
+	
 	var username string
 	errUser := config.DB.QueryRow("SELECT username FROM users WHERE id_user = ?", input.IDUser).Scan(&username)
 	if errUser != nil {
 		return models.Rental{}, fmt.Errorf("user dengan ID %d tidak ditemukan di sistem", input.IDUser)
 	}
 
-	// 3. Mulai Database Transaction untuk menjamin tidak terjadi double-booking secara konkuren
 	tx, err := config.DB.Begin()
 	if err != nil {
 		return models.Rental{}, fmt.Errorf("gagal memulai database transaction: %w", err)
 	}
 
-	// Kunci baris unit fisik untuk update ketersediaan (FOR UPDATE)
 	var unitStatus, assetCode, productName string
 	var pricingPDay float64
 	unitQuery := `
@@ -78,18 +72,15 @@ func CreateRental(input models.CreateRentalInput) (models.Rental, error) {
 		return models.Rental{}, fmt.Errorf("gagal memeriksa ketersediaan unit: %w", errUnit)
 	}
 
-	// Validasi ketersediaan unit fisik (Anti Double-Booking Protection)
 	if unitStatus != "available" {
 		tx.Rollback()
 		return models.Rental{}, fmt.Errorf("unit fisik barang dengan kode aset '%s' saat ini TIDAK TERSEDIA (status saat ini: '%s')", assetCode, unitStatus)
 	}
 
-	// Hitung biaya sewa otomatis jika tidak dimasukkan secara manual
 	if input.RentalFee <= 0 {
 		input.RentalFee = float64(days) * pricingPDay
 	}
 
-	// 4. Masukkan data ke tabel rentals dengan status default 'pending'
 	insertQuery := `
 		INSERT INTO rentals (id_user, id_unit, delivery_address, start_date, return_date, rental_fee, rental_status) 
 		VALUES (?, ?, ?, ?, ?, ?, 'pending')
@@ -106,7 +97,6 @@ func CreateRental(input models.CreateRentalInput) (models.Rental, error) {
 		return models.Rental{}, fmt.Errorf("gagal mengambil ID transaksi rental: %w", err)
 	}
 
-	// 5. Ubah status unit fisik di item_instances menjadi 'rented'
 	updateUnitQuery := `UPDATE item_instances SET status = 'rented' WHERE id = ?`
 	_, err = tx.Exec(updateUnitQuery, input.IDUnit)
 	if err != nil {
@@ -114,7 +104,6 @@ func CreateRental(input models.CreateRentalInput) (models.Rental, error) {
 		return models.Rental{}, fmt.Errorf("gagal mengunci status unit fisik menjadi rented: %w", err)
 	}
 
-	// Simpan seluruh perubahan secara permanen (Commit)
 	if errCommit := tx.Commit(); errCommit != nil {
 		return models.Rental{}, fmt.Errorf("gagal menyimpan transaksi sewa: %w", errCommit)
 	}

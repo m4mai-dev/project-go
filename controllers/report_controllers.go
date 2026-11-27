@@ -8,7 +8,6 @@ import (
 	"belajar_go/models"
 )
 
-// SalesReportHandler menyediakan rekapitulasi data penjualan dan performa rental untuk Admin
 func SalesReportHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
@@ -19,25 +18,18 @@ func SalesReportHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var report models.SalesReportResponse
-
-	// 1. Ambil ringkasan keuangan
-	// Total Revenue dari pembayaran yang statusnya 'completed'
 	queryRevenue := "SELECT COALESCE(SUM(amount), 0) FROM payment WHERE payment_status = 'completed'"
 	_ = config.DB.QueryRow(queryRevenue).Scan(&report.Summary.TotalRevenue)
 
-	// Total Biaya Sewa dari seluruh transaksi yang tidak dibatalkan
 	queryRentalFees := "SELECT COALESCE(SUM(rental_fee), 0) FROM rentals WHERE rental_status != 'cancelled'"
 	_ = config.DB.QueryRow(queryRentalFees).Scan(&report.Summary.TotalRentalFees)
 
-	// Total Denda Keterlambatan yang tercatat
 	queryLateFees := "SELECT COALESCE(SUM(late_fee), 0) FROM rentals"
 	_ = config.DB.QueryRow(queryLateFees).Scan(&report.Summary.TotalLateFees)
 
-	// Total Transaksi Keseluruhan
 	queryTotalTx := "SELECT COUNT(*) FROM rentals"
 	_ = config.DB.QueryRow(queryTotalTx).Scan(&report.Summary.TotalTransactions)
 
-	// 2. Ambil rincian transaksi per status
 	queryStatus := "SELECT rental_status, COUNT(*) FROM rentals GROUP BY rental_status"
 	statusRows, err := config.DB.Query(queryStatus)
 	if err == nil {
@@ -65,7 +57,6 @@ func SalesReportHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 3. Ambil Top 5 Produk Paling Sering Disewa
 	queryTopProducts := `
 		SELECT 
 			COALESCE(p.id_product, p.id) AS product_id,
@@ -94,7 +85,6 @@ func SalesReportHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 4. Ambil 5 Transaksi Terkini
 	queryRecent := `
 		SELECT 
 			r.id,

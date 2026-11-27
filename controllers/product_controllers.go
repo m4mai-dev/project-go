@@ -13,7 +13,6 @@ import (
 	"belajar_go/utils"
 )
 
-// Helper untuk mengekstrak ID dari URL path produk (misal: /products/1 atau /api/products/1)
 func extractProductID(path string) string {
 	trimmed := strings.Trim(path, "/")
 	parts := strings.Split(trimmed, "/")
@@ -27,7 +26,6 @@ func extractProductID(path string) string {
 	return last
 }
 
-// Helper untuk mendeteksi nama kolom primary key pada tabel products (id_product vs id)
 func detectProductPK() string {
 	var dummy int
 	err := config.DB.QueryRow("SELECT id_product FROM products LIMIT 1").Scan(&dummy)
@@ -37,14 +35,10 @@ func detectProductPK() string {
 	return "id"
 }
 
-// ProductHandler mengatur akses:
-// - GET: Terbuka untuk umum (Tamu/Customer) sesuai Use Case diagram "melihat produk"
-// - POST, PUT, DELETE: Wajib otentikasi JWT Bearer Token (Admin / Pengelola)
 func ProductHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id := extractProductID(r.URL.Path)
 
-	// Jika metode manipulasi data (POST, PUT, DELETE), validasi token JWT
 	if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodDelete {
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
@@ -95,7 +89,6 @@ func ProductHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// GetProducts mengambil daftar produk dengan dukungan filter pencarian (?search=...) & kategori (?category_id=...)
 func GetProducts(w http.ResponseWriter, r *http.Request) {
 	pk := detectProductPK()
 	searchQuery := r.URL.Query().Get("search")
@@ -182,7 +175,7 @@ func GetProducts(w http.ResponseWriter, r *http.Request) {
 		p.Deskripsi = deskripsi.String
 		p.Spec = spec.String
 		p.CategoryName = catName.String
-		p.ProductID = p.ID // Dukungan kompatibilitas kunci id & id_product
+		p.ProductID = p.ID 
 
 		products = append(products, p)
 	}
@@ -195,7 +188,6 @@ func GetProducts(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GetProductByID mengambil detail 1 produk lengkap dengan daftar unit fisik ketersediaannya
 func GetProductByID(w http.ResponseWriter, r *http.Request, id string) {
 	pk := detectProductPK()
 
@@ -257,7 +249,6 @@ func GetProductByID(w http.ResponseWriter, r *http.Request, id string) {
 	p.CategoryName = catName.String
 	p.ProductID = p.ID
 
-	// Ambil daftar unit fisik individual dari item_instances
 	unitsQuery := "SELECT id, id_products, asset_code, status FROM item_instances WHERE id_products = ?"
 	unitRows, err := config.DB.Query(unitsQuery, id)
 	units := make([]models.ItemInstance, 0)
@@ -283,7 +274,6 @@ func GetProductByID(w http.ResponseWriter, r *http.Request, id string) {
 	})
 }
 
-// CreateProduct menambahkan produk baru ke database (Memerlukan Admin Auth)
 func CreateProduct(w http.ResponseWriter, r *http.Request) {
 	var input models.ProductInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -310,7 +300,6 @@ func CreateProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Validasi apakah kategori benar-benar ada di database
 	var catName string
 	errCat := config.DB.QueryRow("SELECT category_name FROM category WHERE id_category = ?", input.IDCategory).Scan(&catName)
 	if errCat != nil {
@@ -351,7 +340,6 @@ func CreateProduct(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// UpdateProduct memperbarui informasi produk yang sudah ada
 func UpdateProduct(w http.ResponseWriter, r *http.Request, id string) {
 	pk := detectProductPK()
 
@@ -403,11 +391,9 @@ func UpdateProduct(w http.ResponseWriter, r *http.Request, id string) {
 	})
 }
 
-// DeleteProduct menghapus produk beserta unit fisik anak menggunakan ACID Transaction
 func DeleteProduct(w http.ResponseWriter, r *http.Request, id string) {
 	pk := detectProductPK()
 
-	// Cek apakah ada unit fisik produk yang saat ini sedang dalam status sewa (rented)
 	var rentedCount int
 	checkQuery := "SELECT COUNT(*) FROM item_instances WHERE id_products = ? AND status = 'rented'"
 	err := config.DB.QueryRow(checkQuery, id).Scan(&rentedCount)
@@ -426,7 +412,6 @@ func DeleteProduct(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
-	// 1. Hapus unit fisik terkait di item_instances
 	_, err = tx.Exec("DELETE FROM item_instances WHERE id_products = ?", id)
 	if err != nil {
 		tx.Rollback()
@@ -435,7 +420,6 @@ func DeleteProduct(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
-	// 2. Hapus data produk di tabel products
 	deleteProductQuery := fmt.Sprintf("DELETE FROM products WHERE %s = ?", pk)
 	result, err := tx.Exec(deleteProductQuery, id)
 	if err != nil {

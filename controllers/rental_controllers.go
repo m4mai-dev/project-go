@@ -14,7 +14,6 @@ import (
 	"belajar_go/services"
 )
 
-// Helper untuk mengekstrak ID dari URL path /rental/{id} atau /api/rental/{id}
 func extractRentalID(path string) string {
 	trimmed := strings.Trim(path, "/")
 	parts := strings.Split(trimmed, "/")
@@ -28,7 +27,6 @@ func extractRentalID(path string) string {
 	return last
 }
 
-// RentalHandler mengelola routing transaksi peminjaman dan pengembalian barang
 func RentalHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	id := extractRentalID(r.URL.Path)
@@ -62,7 +60,6 @@ func RentalHandler(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// GetRentals mengambil seluruh transaksi rental dengan dukungan filter ?status= dan ?user_id=
 func GetRentals(w http.ResponseWriter, r *http.Request) {
 	statusFilter := r.URL.Query().Get("status")
 	userIDFilter := r.URL.Query().Get("user_id")
@@ -165,7 +162,6 @@ func GetRentals(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GetRentalByID mengambil detail 1 transaksi rental berdasarkan ID
 func GetRentalByID(w http.ResponseWriter, r *http.Request, id string) {
 	query := `
 		SELECT 
@@ -237,7 +233,6 @@ func GetRentalByID(w http.ResponseWriter, r *http.Request, id string) {
 	})
 }
 
-// CreateRental membuat transaksi sewa baru
 func CreateRental(w http.ResponseWriter, r *http.Request) {
 	var input models.CreateRentalInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -268,8 +263,6 @@ func UpdateRental(w http.ResponseWriter, r *http.Request, id string) {
 		json.NewEncoder(w).Encode(map[string]string{"message": "Format JSON tidak valid"})
 		return
 	}
-
-	// 1. Ambil data rental saat ini untuk pengecekan
 	var currentUnitID uint
 	var scheduledReturnStr string
 	var pricingPDay float64
@@ -298,7 +291,6 @@ func UpdateRental(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
-	// 2. Kalkulasi Denda Otomatis jika barang dikembalikan
 	if input.ActualReturnDate != "" {
 		actualDate, errActual := time.Parse("2006-01-02", input.ActualReturnDate)
 		scheduledDate, errSched := time.Parse("2006-01-02", scheduledReturnStr)
@@ -318,7 +310,6 @@ func UpdateRental(w http.ResponseWriter, r *http.Request, id string) {
 		input.RentalStatus = currentRentalStatus
 	}
 
-	// 3. Eksekusi pembaruan dalam database transaction
 	tx, err := config.DB.Begin()
 	if err != nil {
 		w.WriteHeader(http.StatusInternalServerError)
@@ -353,8 +344,6 @@ func UpdateRental(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
-	// 4. PENYELESAIAN BUG #3: Jika status sewa menjadi 'completed', 'returned', atau 'cancelled',
-	// Kembalikan status unit fisik di item_instances menjadi 'available' agar dapat disewa kembali!
 	unitReset := false
 	if input.RentalStatus == "completed" || input.RentalStatus == "returned" || input.RentalStatus == "cancelled" {
 		resetQuery := `UPDATE item_instances SET status = 'available' WHERE id = ?`
@@ -392,9 +381,7 @@ func UpdateRental(w http.ResponseWriter, r *http.Request, id string) {
 	})
 }
 
-// DeleteRental menghapus catatan rental jika transaksi dibatalkan
 func DeleteRental(w http.ResponseWriter, r *http.Request, id string) {
-	// Ambil id_unit untuk merestore ketersediaan jika status belum completed
 	var idUnit uint
 	var status string
 	err := config.DB.QueryRow("SELECT id_unit, rental_status FROM rentals WHERE id = ?", id).Scan(&idUnit, &status)
@@ -416,12 +403,10 @@ func DeleteRental(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 
-	// Kembalikan unit menjadi available jika rental belum selesai
 	if status == "pending" || status == "active" || status == "confirmed" {
 		_, _ = tx.Exec("UPDATE item_instances SET status = 'available' WHERE id = ?", idUnit)
 	}
 
-	// Hapus catatan pembayaran jika ada
 	_, _ = tx.Exec("DELETE FROM payment WHERE id_rentals = ?", id)
 
 	_, err = tx.Exec("DELETE FROM rentals WHERE id = ?", id)

@@ -1,13 +1,13 @@
 package models
 
 type SalesSummary struct {
-	TotalRevenue          float64 `json:"total_revenue"`           // Total penerimaan dari pembayaran valid
-	TotalRentalFees       float64 `json:"total_rental_fees"`      // Total biaya sewa
-	TotalLateFees         float64 `json:"total_late_fees"`        // Total denda keterlambatan
-	TotalTransactions     int     `json:"total_transactions"`     // Total transaksi
-	TotalPendingOrders    int     `json:"total_pending_orders"`   // Pesanan belum diproses
-	TotalActiveRentals    int     `json:"total_active_rentals"`   // Sedang disewa
-	TotalCompletedRentals int     `json:"total_completed_rentals"`// Selesai dikembalikan
+	TotalRevenue          float64 `json:"total_revenue"`           
+	TotalRentalFees       float64 `json:"total_rental_fees"`      
+	TotalLateFees         float64 `json:"total_late_fees"`        
+	TotalTransactions     int     `json:"total_transactions"`     
+	TotalPendingOrders    int     `json:"total_pending_orders"`   
+	TotalActiveRentals    int     `json:"total_active_rentals"`   
+	TotalCompletedRentals int     `json:"total_completed_rentals"`
 }
 
 type StatusBreakdown struct {
